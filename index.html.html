@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaming Hub v29.0 - AI FULL POWER</title>
+    <style>
+        :root { --accent: #00ffcc; --bg: #0d0d0d; --box: #1a1a1a; --ai-color: #ff0055; }
+        body { background: var(--bg); color: #fff; font-family: 'Courier New', monospace; text-align: center; padding: 20px; }
+        .container { max-width: 600px; margin: auto; border: 2px solid var(--accent); padding: 20px; background: var(--box); box-shadow: 0 0 15px var(--accent); position: relative; }
+        .hidden { display: none; }
+        .menu-btn { display: block; width: 100%; padding: 12px; margin: 10px 0; background: transparent; color: var(--accent); border: 1px solid var(--accent); cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .menu-btn:hover { background: var(--accent); color: #000; box-shadow: 0 0 10px var(--accent); }
+        .ai-btn { border-color: var(--ai-color); color: var(--ai-color); }
+        .ai-btn:hover { background: var(--ai-color); color: #fff; box-shadow: 0 0 10px var(--ai-color); }
+        
+        input { background: #000; border: 1px solid var(--accent); color: #fff; padding: 10px; margin: 10px 0; width: 80%; text-align: center; font-size: 1.2rem; }
+        
+        /* Toss Animation */
+        .coin-box { perspective: 1000px; width: 80px; height: 80px; margin: 20px auto; }
+        .coin { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 2s; }
+        .side { position: absolute; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; backface-visibility: hidden; border: 3px solid gold; background: #ffd700; color: #b8860b; font-size: 2rem; }
+        .tails { transform: rotateY(180deg); }
+        .flipping { animation: spin 0.2s infinite linear; }
+        @keyframes spin { 100% { transform: rotateY(360deg); } }
+
+        /* TTT Grid */
+        #ttt-grid { display: grid; gap: 8px; margin: 20px auto; justify-content: center; grid-template-columns: repeat(3, 75px); }
+        .cell { width: 75px; height: 75px; border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; background: rgba(255,255,255,0.05); }
+        .cell:empty:hover { background: rgba(0, 255, 204, 0.1); }
+        
+        table { width: 100%; margin-top: 15px; border-collapse: collapse; font-size: 0.8rem; }
+        th, td { border: 1px solid #444; padding: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="main-menu">
+        <h1 style="letter-spacing: 3px;">GAMING HUB <span style="color:var(--ai-color); font-size: 0.8rem;">ULTRA</span></h1>
+        <p id="score-bar" style="color: #888;"></p>
+        <button class="menu-btn" onclick="openSetup('TTT', false)">1. Tic Tac Toe (PvP)</button>
+        <button class="menu-btn ai-btn" onclick="openSetup('TTT', true)">2. Tic Tac Toe (VS AI POWER)</button>
+        <button class="menu-btn" onclick="openSetup('WG', false)">3. Word Guess</button>
+        <button class="menu-btn" onclick="showHistory()">4. Permanent History</button>
+        <button class="menu-btn" onclick="resetAll()" style="border:none; color: gray; font-size: 0.7rem;">Clear All Memory</button>
+    </div>
+
+    <div id="setup-screen" class="hidden">
+        <h2 id="setup-title">Setup</h2>
+        <input type="text" id="p1-input" placeholder="Player 1 Name">
+        <div id="p2-container">
+            <input type="text" id="p2-input" placeholder="Player 2 Name">
+        </div>
+        <button class="menu-btn" onclick="startToss()">Start Toss</button>
+        <button class="menu-btn" onclick="showScreen('main-menu')">Cancel</button>
+    </div>
+
+    <div id="toss-screen" class="hidden">
+        <h2>THE TOSS</h2>
+        <div class="coin-box"><div id="coin" class="coin"><div class="side">H</div><div class="side tails">T</div></div></div>
+        <p id="toss-msg" style="font-weight: bold;"></p>
+        <button class="menu-btn" id="flip-btn" onclick="executeToss()">Flip Now</button>
+        <button class="menu-btn hidden" id="toss-next" onclick="goToGame()">Proceed to Arena</button>
+    </div>
+
+    <div id="ttt-arena" class="hidden">
+        <h3 id="ttt-status"></h3>
+        <div id="ttt-grid"></div>
+        <button class="menu-btn" onclick="showScreen('main-menu')">Quit Match</button>
+    </div>
+
+    <div id="wg-arena" class="hidden">
+        <h3 id="wg-players"></h3>
+        <p id="wg-display" style="font-size: 2.8rem; letter-spacing: 10px; margin: 25px 0; color: var(--accent); text-shadow: 0 0 10px var(--accent);"></p>
+        <p id="wg-stats" style="font-weight: bold;"></p>
+        <input type="text" id="wg-input" maxlength="1" placeholder="?" style="width: 70px; font-size: 2rem;">
+        <br>
+        <button class="menu-btn" style="width: auto; padding: 10px 50px; display: inline-block;" onclick="handleGuess()">GUESS LETTER</button>
+        <p id="wg-used" style="color: #666; margin-top: 15px;"></p>
+        <button class="menu-btn" onclick="showScreen('main-menu')">Back to Menu</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1 id="win-msg" style="color: gold; text-shadow: 0 0 15px gold;"></h1>
+        <p id="game-info" style="color: #888;"></p>
+        <button class="menu-btn" onclick="showScreen('main-menu')">Main Menu</button>
+    </div>
+
+    <div id="history-screen" class="hidden">
+        <h2>MATCH RECORDS</h2>
+        <div id="hist-content" style="max-height: 300px; overflow-y: auto;"></div>
+        <button class="menu-btn" onclick="showScreen('main-menu')">Back</button>
+    </div>
+</div>
+
+<script>
+    let scores = JSON.parse(localStorage.getItem('hub_ultra_scores')) || {p1:0, p2:0, d:0};
+    let history = JSON.parse(localStorage.getItem('hub_ultra_logs')) || [];
+    let p1 = "", p2 = "", starter = "", currentGame = "", isAI = false;
+    let turn = 'X', board = [];
+    let wgSecret = "", wgHidden = [], wgChances = 8, wgUsed = [];
+
+    const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function showScreen(id) {
+        document.querySelectorAll('.container > div').forEach(d => d.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.getElementById('score-bar').innerText = `🏆 ${p1 || 'P1'}: ${scores.p1} | ${p2 || 'P2'}: ${scores.p2} | Draws: ${scores.d}`;
+    }
+
+    function openSetup(game, aiMode) {
+        currentGame = game;
+        isAI = aiMode;
+        showScreen('setup-screen');
+        document.getElementById('setup-title').innerText = isAI ? game + " vs AI POWER" : game + " PvP SETUP";
+        document.getElementById('p2-container').style.display = isAI ? 'none' : 'block';
+    }
+
+    function startToss() {
+        p1 = document.getElementById('p1-input').value || "Areeba";
+        p2 = isAI ? "AI-BOT" : (document.getElementById('p2-input').value || "Player 2");
+        showScreen('toss-screen');
+        document.getElementById('flip-btn').classList.remove('hidden');
+        document.getElementById('toss-next').classList.add('hidden');
+        document.getElementById('toss-msg').innerText = "Click Flip to decide starter!";
+    }
+
+    function executeToss() {
+        const coin = document.getElementById('coin');
+        document.getElementById('flip-btn').classList.add('hidden');
+        coin.classList.add('flipping');
+        setTimeout(() => {
+            coin.classList.remove('flipping');
+            let isHeads = Math.random() < 0.5;
+            starter = isHeads ? p1 : p2;
+            coin.style.transform = isHeads ? "rotateY(0deg)" : "rotateY(180deg)";
+            document.getElementById('toss-msg').innerText = starter + " WINS THE TOSS!";
+            document.getElementById('toss-next').classList.remove('hidden');
+        }, 1500);
+    }
+
+    function goToGame() {
+        if(currentGame === 'TTT') initTTT(); else initWG();
+    }
+
+    // --- TIC TAC TOE (MINIMAX AI) ---
+    function initTTT() {
+        showScreen('ttt-arena');
+        board = Array(9).fill('');
+        turn = (starter === p1) ? 'X' : 'O';
+        renderTTT();
+        if(isAI && starter === p2) setTimeout(aiMove, 600);
+    }
+
+    function renderTTT() {
+        const grid = document.getElementById('ttt-grid');
+        grid.innerHTML = '';
+        document.getElementById('ttt-status').innerText = `${turn === 'X' ? p1 : p2}'s Turn (${turn})`;
+        board.forEach((val, i) => {
+            let c = document.createElement('div');
+            c.className = 'cell';
+            c.innerText = val;
+            c.style.color = (val === 'X') ? 'var(--accent)' : 'var(--ai-color)';
+            c.onclick = () => playerMove(i);
+            grid.appendChild(c);
+        });
+    }
+
+    function playerMove(i) {
+        if(board[i] || (isAI && turn === 'O')) return;
+        makeMove(i);
+    }
+
+    function makeMove(i) {
+        board[i] = turn;
+        renderTTT();
+        if(checkWinner(board, turn)) return endMatch('TTT', turn === 'X' ? p1 : p2);
+        if(!board.includes('')) return endMatch('TTT', 'Draw');
+        
+        turn = turn === 'X' ? 'O' : 'X';
+        document.getElementById('ttt-status').innerText = `${turn === 'X' ? p1 : p2}'s Turn (${turn})`;
+        
+        if(isAI && turn === 'O') setTimeout(aiMove, 600);
+    }
+
+    function aiMove() {
+        let bestScore = -Infinity;
+        let move;
+        for(let i=0; i<9; i++) {
+            if(board[i] === '') {
+                board[i] = 'O';
+                let score = minimax(board, 0, false);
+                board[i] = '';
+                if(score > bestScore) { bestScore = score; move = i; }
+            }
+        }
+        makeMove(move);
+    }
+
+    function minimax(currBoard, depth, isMaximizing) {
+        if(checkWinner(currBoard, 'O')) return 10;
+        if(checkWinner(currBoard, 'X')) return -10;
+        if(!currBoard.includes('')) return 0;
+
+        if(isMaximizing) {
+            let bestScore = -Infinity;
+            for(let i=0; i<9; i++) {
+                if(currBoard[i] === '') {
+                    currBoard[i] = 'O';
+                    let score = minimax(currBoard, depth+1, false);
+                    currBoard[i] = '';
+                    bestScore = Math.max(score, bestScore);
+                }
+            }
+            return bestScore;
+        } else {
+            let bestScore = Infinity;
+            for(let i=0; i<9; i++) {
+                if(currBoard[i] === '') {
+                    currBoard[i] = 'X';
+                    let score = minimax(currBoard, depth+1, true);
+                    currBoard[i] = '';
+                    bestScore = Math.min(score, bestScore);
+                }
+            }
+            return bestScore;
+        }
+    }
+
+    function checkWinner(b, p) {
+        return winPatterns.some(w => w.every(idx => b[idx] === p));
+    }
+
+    // --- WORD GUESS ---
+    function initWG() {
+        showScreen('wg-arena');
+        const words = ["CODING", "PAKISTAN", "ALGORITHM", "DATABASE", "FIREWALL", "BINARY", "NETWORK"];
+        wgSecret = words[Math.floor(Math.random()*words.length)];
+        wgHidden = Array(wgSecret.length).fill('_');
+        wgChances = 8; wgUsed = [];
+        document.getElementById('wg-players').innerText = `${p1} vs ${p2}`;
+        updateWG();
+    }
+
+    function updateWG() {
+        document.getElementById('wg-display').innerText = wgHidden.join(' ');
+        document.getElementById('wg-stats').innerText = `❤️ CHANCES: ${wgChances}`;
+        document.getElementById('wg-used').innerText = `USED: ${wgUsed.join(', ')}`;
+    }
+
+    function handleGuess() {
+        let input = document.getElementById('wg-input');
+        let char = input.value.toUpperCase();
+        input.value = '';
+        if(!char || wgUsed.includes(char)) return;
+        wgUsed.push(char);
+        
+        if(wgSecret.includes(char)) {
+            for(let i=0; i<wgSecret.length; i++) if(wgSecret[i] === char) wgHidden[i] = char;
+        } else {
+            wgChances--;
+        }
+
+        if(wgHidden.join('') === wgSecret) endMatch('Word Guess', p1);
+        else if(wgChances <= 0) endMatch('Word Guess', p2);
+        else updateWG();
+        input.focus();
+    }
+
+    // --- LOGIC ENDS ---
+    function endMatch(game, winner) {
+        showScreen('result-screen');
+        let msg = (winner === 'Draw') ? "🤝 IT'S A DRAW!" : "🏆 " + winner + " WINS!";
+        document.getElementById('win-msg').innerText = msg;
+        document.getElementById('game-info').innerText = `Game: ${game} | Mode: ${isAI ? 'AI' : 'PvP'}`;
+        
+        if(winner === p1) scores.p1++; else if(winner === p2) scores.p2++; else scores.d++;
+        localStorage.setItem('hub_ultra_scores', JSON.stringify(scores));
+        
+        history.unshift({ time: new Date().toLocaleString(), game: game, players: `${p1} vs ${p2}`, res: winner });
+        localStorage.setItem('hub_ultra_logs', JSON.stringify(history));
+    }
+
+    function showHistory() {
+        showScreen('history-screen');
+        let html = "<table><tr><th>Time</th><th>Match</th><th>Result</th></tr>";
+        history.forEach(h => html += `<tr><td>${h.time}</td><td>${h.players}</td><td>${h.res}</td></tr>`);
+        document.getElementById('hist-content').innerHTML = html + "</table>";
+    }
+
+    function resetAll() { if(confirm("Are you sure? This will clear all scores and history!")) { localStorage.clear(); location.reload(); } }
+
+    showScreen('main-menu');
+</script>
+
+</body>
+</html>
